@@ -1,7 +1,23 @@
 import { Button } from "@/shared/ui/Button";
 import { Input } from "@/shared/ui/Input";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useResetPassword } from "../model/useResetPassword";
+
+interface PasswordValidation {
+  minLength: boolean;
+  hasUppercase: boolean;
+  hasNumber: boolean;
+  hasSpecial: boolean;
+  isValid: boolean;
+}
+
+const validatePassword = (pwd: string): PasswordValidation => {
+  const minLength = pwd.length >= 8;
+  const hasUppercase = /[A-Z]/.test(pwd);
+  const hasNumber = /[0-9]/.test(pwd);
+  const hasSpecial = /[!@#$%^&*(),.?":{}|<>]/.test(pwd);
+  return { minLength, hasUppercase, hasNumber, hasSpecial, isValid: minLength && hasUppercase && hasNumber && hasSpecial };
+};
 
 export const ResetPasswordForm = () => {
   const [password, setPassword] = useState("");
@@ -10,11 +26,13 @@ export const ResetPasswordForm = () => {
   const [didSubmit, setDidSubmit] = useState(false);
   const { status, error, updatePassword } = useResetPassword();
 
+  const passwordValidation = useMemo(() => validatePassword(password), [password]);
+
   const handleSubmit = async () => {
     setDidSubmit(true);
     setValError("");
-    if (password.length < 8) {
-      setValError("La contraseña debe tener al menos 8 caracteres.");
+    if (!passwordValidation.isValid) {
+      setValError("Cumple todos los requisitos de seguridad.");
       return;
     }
     if (password !== confirm) {
@@ -55,6 +73,14 @@ export const ResetPasswordForm = () => {
         onChange={setPassword}
         placeholder="Mínimo 8 caracteres"
       />
+      {password.length > 0 && (
+        <ul style={{ margin: 0, paddingLeft: "20px", fontSize: "13px", color: "#64748B", marginTop: "-8px" }}>
+          <li style={{ color: passwordValidation.minLength ? "#059669" : "#64748B" }}>Mínimo 8 caracteres</li>
+          <li style={{ color: passwordValidation.hasUppercase ? "#059669" : "#64748B" }}>Una mayúscula</li>
+          <li style={{ color: passwordValidation.hasNumber ? "#059669" : "#64748B" }}>Un número</li>
+          <li style={{ color: passwordValidation.hasSpecial ? "#059669" : "#64748B" }}>Un carácter especial</li>
+        </ul>
+      )}
       <Input
         label="Confirmar contraseña"
         type="password"

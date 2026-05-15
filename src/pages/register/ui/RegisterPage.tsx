@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import {
   View, Text, StyleSheet, KeyboardAvoidingView,
   Platform, Alert, TouchableOpacity, ScrollView
@@ -9,6 +9,7 @@ import { useRegister }  from "@/features/auth/model/useRegister";
 import { Input }        from "@/shared/ui/Input";
 import { Button }       from "@/shared/ui/Button";
 import { theme }        from "@/core/styles/theme";
+import { validatePassword } from "@/shared/utils/validation";
  
 export const RegisterPage = () => {
   const [email,    setEmail]    = useState("");
@@ -16,14 +17,16 @@ export const RegisterPage = () => {
   const [confirm,  setConfirm]  = useState("");
   const [success,  setSuccess]  = useState(false);
   const register = useRegister();
+
+  const passwordValidation = useMemo(() => validatePassword(password), [password]);
  
   const handleRegister = async () => {
     if (!email || !password || !confirm) {
       Alert.alert("Campos requeridos", "Completa todos los campos.");
       return;
     }
-    if (password.length < 8) {
-      Alert.alert("Contraseña débil", "Mínimo 8 caracteres.");
+    if (!passwordValidation.isValid) {
+      Alert.alert("Contraseña débil", "Cumple todos los requisitos de seguridad.");
       return;
     }
     if (password !== confirm) {
@@ -76,7 +79,22 @@ export const RegisterPage = () => {
               placeholder="tu@correo.com" />
             <Input label="Contraseña" value={password}
               onChangeText={setPassword} secureTextEntry
-              placeholder="Mínimo 8 caracteres" />
+              placeholder="Mínimo 8 caracteres"
+              showValidation isValid={passwordValidation.isValid} />
+            <View style={styles.requirements}>
+              <Text style={[styles.reqItem, passwordValidation.minLength && styles.reqMet]}>
+                • Mínimo 8 caracteres
+              </Text>
+              <Text style={[styles.reqItem, passwordValidation.hasUppercase && styles.reqMet]}>
+                • Una mayúscula
+              </Text>
+              <Text style={[styles.reqItem, passwordValidation.hasNumber && styles.reqMet]}>
+                • Un número
+              </Text>
+              <Text style={[styles.reqItem, passwordValidation.hasSpecial && styles.reqMet]}>
+                • Un carácter especial
+              </Text>
+            </View>
             <Input label="Confirmar contraseña" value={confirm}
               onChangeText={setConfirm} secureTextEntry
               placeholder="Repite tu contraseña" />
@@ -122,4 +140,7 @@ const styles = StyleSheet.create({
                       color: theme.colors.primary, marginBottom:16 },
   successText:      { fontSize:16, color: theme.colors.textMid,
                       textAlign:"center", lineHeight:24, marginBottom:32 },
+  requirements:     { marginTop:-8, marginBottom:8 },
+  reqItem:          { fontSize:13, color:"#94A3B8", marginTop:2 },
+  reqMet:           { color:"#16A34A" },
 });
